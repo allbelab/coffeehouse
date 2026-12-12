@@ -38,11 +38,13 @@ export function roomMentions(text: string, rooms: readonly HashRoom[]): RoomMent
   const code = codeSpans(text)
   const found: RoomMention[] = []
   for (const m of text.matchAll(MENTION)) {
-    const name = m[2].toLowerCase()
+    const before = m[1] ?? ''
+    const typed = m[2] ?? ''
+    const name = typed.toLowerCase()
     if (!names.has(name)) continue
-    const start = m.index + m[1].length
+    const start = m.index + before.length
     if (code.some(([from, to]) => start >= from && start < to)) continue
-    found.push({ start, end: start + 1 + m[2].length, name })
+    found.push({ start, end: start + 1 + typed.length, name })
   }
   return found
 }
