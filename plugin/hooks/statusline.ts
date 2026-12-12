@@ -1008,6 +1008,13 @@ export const headlineHooks: Hooks = on => {
         shown.answered = 0
         await inbox($, ['seen']).catch(() => undefined)
       }
+      // A prompt the person typed that starts with "#room": this folder
+      // moves there first, so the turn runs in that room (hash-rooms.ts).
+      // The name alone is a switch and nothing to ask the model: no turn.
+      if (!e.command && !e.isMeta && e.text.includes('#')) {
+        const entered = await roomActions.enterTyped(e.text).catch(() => null)
+        if (entered?.bare) return { drop: entered.ok ? `You're in ${entered.name} now.` : `Coffeehouse couldn't move you to ${entered.name}.` }
+      }
     }
     return next(e)
   })
