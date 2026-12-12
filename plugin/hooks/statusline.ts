@@ -1026,13 +1026,26 @@ export const headlineHooks: Hooks = on => {
       // A prompt the person typed that starts with "#room": this folder
       // moves there first, so the turn runs in that room (hash-rooms.ts).
       // The name alone is a switch and nothing to ask the model: no turn.
-      if (!e.command && !e.isMeta && e.text.includes('#')) {
-        const entered = await roomActions.enterTyped(e.text).catch(() => null)
+      if (!e.command && !e.isMeta && (e.text.includes('#') || e.text.includes('@'))) {
+        const entered = e.text.includes('#') ? await roomActions.enterTyped(e.text).catch(() => null) : null
         if (entered?.bare) {
           // The engine hands a dropped prompt back to the box. A switch
           // that worked has nothing left to send, so the box is emptied.
           if (entered.ok) void clearTyped($, e.text)
           return { drop: entered.ok ? `You're in ${entered.name} now.` : `Coffeehouse couldn't move you to ${entered.name}.` }
+        }
+        // A prompt that starts with "@Name" and says something is the
+        // person's own words to a teammate: it goes as written, and no turn
+        // runs (at-mentions.ts). After a "#room", it goes in that room; if
+        // the move there failed, nothing is sent anywhere else.
+        if (entered?.ok !== false) {
+          const sent = await roomActions.sendTyped(entered ? entered.rest : e.text).catch(() => null)
+          if (sent) {
+            const who = sent.to.join(', ')
+            // Sent: the box is emptied. Not sent: the words stay in it.
+            if (sent.ok) void clearTyped($, e.text)
+            return { drop: sent.ok ? `Sent to ${who} as written.` : `Not sent to ${who}: ${sent.why ?? 'Coffeehouse could not send it'}.` }
+          }
         }
       }
     }
