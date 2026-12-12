@@ -1032,7 +1032,9 @@ export const headlineHooks: Hooks = on => {
           // The engine hands a dropped prompt back to the box. A switch
           // that worked has nothing left to send, so the box is emptied.
           if (entered.ok) void clearTyped($, e.text)
-          return { drop: entered.ok ? `You're in ${entered.name} now.` : `Coffeehouse couldn't move you to ${entered.name}.` }
+          // The engine shows this after its own "Prompt dropped by a hook:",
+          // which no hook can change or hide, so it is worded to follow it.
+          return { drop: entered.ok ? `you're in ${entered.name} now, and nothing went to Claude.` : `Coffeehouse couldn't move you to ${entered.name}.` }
         }
         // A prompt that starts with "@Name" and says something is the
         // person's own words to a teammate: it goes as written, and no turn
@@ -1044,7 +1046,13 @@ export const headlineHooks: Hooks = on => {
             const who = sent.to.join(', ')
             // Sent: the box is emptied. Not sent: the words stay in it.
             if (sent.ok) void clearTyped($, e.text)
-            return { drop: sent.ok ? `Sent to ${who} as written.` : `Not sent to ${who}: ${sent.why ?? 'Coffeehouse could not send it'}.` }
+            // One line for the transcript, worded to follow the engine's
+            // "Prompt dropped by a hook:": who it went to and what it said.
+            return {
+              drop: sent.ok
+                ? `${sent.queued ? 'queued for' : 'sent to'} ${who}, not to Claude: ${sent.body}`
+                : `not sent to ${who} (${sent.why ?? 'Coffeehouse could not send it'}). Your words are still in the box.`,
+            }
           }
         }
       }

@@ -1003,7 +1003,7 @@ async function atPeople($: EngineInterface): Promise<readonly Person[]> {
 // What became of a prompt that starts with a teammate's name: who it was
 // for, and whether it went (`why` when it didn't). Null when the prompt is
 // written to nobody, and goes to the agent as ever.
-export type SentTyped = { to: string[]; ok: boolean; why?: string } | null
+export type SentTyped = { to: string[]; ok: boolean; body: string; queued?: boolean; why?: string } | null
 
 // A prompt that starts with "@Name" and says something, submitted: it goes
 // to them as written, in the room this folder is in. Enter on their own
@@ -1019,14 +1019,14 @@ async function sendTyped($: EngineInterface, text: string): Promise<SentTyped> {
     const { said, isError } = await callSend($, tool, { kind: lead.kind, to: lead.to, body: lead.body }, `The user typed this message to ${who} in the prompt box and pressed Enter.`)
     if (isError) throw new Error(said.replace(/\s+/g, ' ').trim().slice(0, 200) || 'the server refused it')
     const queued = said.startsWith('Queued')
-    $.ui.log(`${queued ? 'Queued for' : 'Sent to'} ${who}: ${lead.body}`)
+    // No line of its own in the transcript: the submit hook's says it.
     $.ui.toast(queued ? `Queued for ${who}: it goes out when Coffeehouse reconnects` : `Sent to ${who}`, { timeoutMs: 4000 })
     await poll($).catch(() => undefined)
-    return { to: lead.to, ok: true }
+    return { to: lead.to, ok: true, body: lead.body, queued }
   } catch (err) {
     const why = err instanceof Error ? err.message : String(err)
     $.ui.toast(`Coffeehouse couldn't send that to ${who}: ${why}`, { timeoutMs: 8000 })
-    return { to: lead.to, ok: false, why }
+    return { to: lead.to, ok: false, body: lead.body, why }
   }
 }
 
